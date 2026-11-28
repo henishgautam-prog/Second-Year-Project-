@@ -3,12 +3,12 @@ import toast from 'react-hot-toast';
 import { DELIVERY_FEE } from '../lib/format';
 
 const CartContext = createContext(null);
-const STORAGE_KEY = 'embereats_cart_v1';
+const STORAGE_KEY = 'embereats_cart_v2';
 
 export function CartProvider({ children }) {
   const [cart, setCart] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) return JSON.parse(saved);
     } catch {
       // Ignore storage errors
@@ -21,7 +21,7 @@ export function CartProvider({ children }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
     } catch {
       // Ignore storage errors
     }

@@ -24,7 +24,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const pendingRoleRef = useRef('customer');
+  const pendingRoleRef = useRef(null);
+  const pendingNameRef = useRef('');
 
   useEffect(() => {
     let unsubProfile = null;
@@ -42,25 +43,24 @@ export function AuthProvider({ children }) {
         return;
       }
 
+      setLoading(true);
       setUser(firebaseUser);
       const userRef = doc(db, 'users', firebaseUser.uid);
 
       try {
         const snap = await getDoc(userRef);
         const chosenRole = pendingRoleRef.current || 'customer';
+        const chosenName = pendingNameRef.current || firebaseUser.displayName || 'EmberEats User';
 
         if (!snap.exists()) {
-          const isKitchenRole = chosenRole === 'kitchen';
-          const isRiderRole = chosenRole === 'rider';
-
           const initialProfile = {
             uid: firebaseUser.uid,
-            name: firebaseUser.displayName || 'EmberEats User',
+            name: chosenName,
             email: firebaseUser.email || '',
             photoURL: firebaseUser.photoURL || '',
             activeRole: chosenRole,
-            isKitchen: isKitchenRole,
-            isRider: isRiderRole,
+            isKitchen: false,
+            isRider: false,
             isOnline: false,
             phone: '',
             address: '',
@@ -86,6 +86,9 @@ export function AuthProvider({ children }) {
             await updateDoc(userRef, updates);
           }
         }
+
+        pendingRoleRef.current = null;
+        pendingNameRef.current = '';
 
         unsubProfile = onSnapshot(
           userRef,
@@ -119,49 +122,71 @@ export function AuthProvider({ children }) {
       toast.success('Signed in successfully.');
       return result.user;
     } catch (err) {
+      console.error('Email sign-in error:', err);
       let message = 'Unable to sign in. Please verify your credentials.';
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
         message = 'Invalid email address or password.';
       } else if (err.code === 'auth/invalid-email') {
         message = 'Please provide a valid email address.';
+      } else if (err.code === 'auth/operation-not-allowed') {
+        message = 'Email/Password sign-in is disabled in Firebase Console. Enable it under Authentication → Sign-in method.';
       } else if (err.code === 'auth/too-many-requests') {
         message = 'Access temporarily disabled due to multiple failed attempts. Try again later.';
+      } else if (err.code === 'auth/network-request-failed') {
+        message = 'Network error. Please check your internet connection and try again.';
       }
       toast.error(message);
       throw err;
     }
   }
 
-  async function signUpWithEmail(email, password, displayName, role = 'customer') {
-    pendingRoleRef.current = role;
+  async function signUpWithEmail(email, password, displayName, role) {
+    pendingRoleRef.current = role || null;
+    pendingNameRef.current = displayName?.trim() || '';
     try {
       const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (role && result.user?.uid) {
+        sessionStorage.setItem(`embereats_chosen_role_${result.user.uid}`, role);
+      }
       if (displayName?.trim()) {
         await updateFirebaseProfile(result.user, { displayName: displayName.trim() });
       }
       toast.success('Account created successfully.');
       return result.user;
     } catch (err) {
+      pendingRoleRef.current = null;
+      pendingNameRef.current = '';
+      console.error('Account creation error:', err);
       let message = 'Unable to create account. Please try again.';
       if (err.code === 'auth/email-already-in-use') {
         message = 'An account already exists with this email address. Please sign in.';
-      } else if (err.code === 'auth/weak-password') {
+      } else if (err.code === 'auth/weak-password' || err.code === 'auth/password-does-not-meet-requirements') {
         message = 'Password must be at least 6 characters.';
       } else if (err.code === 'auth/invalid-email') {
         message = 'Please provide a valid email address.';
+      } else if (err.code === 'auth/operation-not-allowed') {
+        message = 'Email/Password sign-up is disabled in Firebase Console. Enable it under Authentication → Sign-in method.';
+      } else if (err.code === 'auth/network-request-failed') {
+        message = 'Network error. Please check your internet connection and try again.';
+      } else if (err.code === 'auth/too-many-requests') {
+        message = 'Too many attempts. Please wait a moment and try again.';
       }
       toast.error(message);
       throw err;
     }
   }
 
-  async function signInWithGoogle(preferredRole = 'customer') {
+  async function signInWithGoogle(preferredRole = null) {
     pendingRoleRef.current = preferredRole;
     try {
       const result = await signInWithPopup(auth, googleProvider);
+      if (preferredRole && result.user?.uid) {
+        sessionStorage.setItem(`embereats_chosen_role_${result.user.uid}`, preferredRole);
+      }
       toast.success(`Signed in as ${result.user.displayName || result.user.email}`);
       return result.user;
     } catch (err) {
+      pendingRoleRef.current = null;
       if (err.code !== 'auth/popup-closed-by-user') {
         console.error('Google sign-in failed:', err);
         toast.error('Google sign-in was not completed.');
@@ -172,6 +197,9 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     try {
+      if (user?.uid) {
+        sessionStorage.removeItem(`embereats_chosen_role_${user.uid}`);
+      }
       sessionStorage.removeItem('embereats_selected_role');
       await signOut(auth);
       toast.success('Signed out.');

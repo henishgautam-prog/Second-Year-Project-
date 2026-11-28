@@ -32,13 +32,12 @@ export function sortByCreatedAtDesc(items) {
   });
 }
 
-export const DELIVERY_FEE = 0; // "Rs 0 Delivery fee upto RS 500"
+export const DELIVERY_FEE = 0;
 
 export const DIETARY_CATEGORIES = [
   { id: 'All', label: 'All', type: 'all' },
   { id: 'Veg', label: 'Veg', type: 'veg' },
   { id: 'Non-veg', label: 'Non-veg', type: 'non-veg' },
-  { id: 'Vegan', label: 'Vegan', type: 'vegan' },
 ];
 
 export const FOOD_CATEGORIES = [

@@ -13,13 +13,19 @@ import {
 import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { db } from '../../lib/firebase';
-import { formatCurrency, sortByCreatedAtDesc } from '../../lib/format';
+import { FOOD_CATEGORIES, formatCurrency, sortByCreatedAtDesc } from '../../lib/format';
 import { SafeImage } from '../../components/SafeImage';
+
+const DIETARY_OPTIONS = [
+  { value: 'veg', label: 'Veg' },
+  { value: 'non-veg', label: 'Non-veg' },
+];
 
 const EMPTY_FORM = {
   name: '',
   price: '',
-  category: 'Mains',
+  category: FOOD_CATEGORIES[0].id,
+  dietary: 'veg',
   description: '',
   imageUrl: '',
 };
@@ -58,10 +64,17 @@ export function MenuManager({ kitchen }) {
 
   function openEditModal(item) {
     setEditingId(item.id);
+    const validCategory = FOOD_CATEGORIES.some(
+      (c) => c.id.toLowerCase() === (item.category || '').toLowerCase()
+    )
+      ? FOOD_CATEGORIES.find((c) => c.id.toLowerCase() === (item.category || '').toLowerCase()).id
+      : FOOD_CATEGORIES[0].id;
+
     setForm({
       name: item.name || '',
       price: String(item.price ?? ''),
-      category: item.category || 'Mains',
+      category: validCategory,
+      dietary: item.dietary || 'veg',
       description: item.description || '',
       imageUrl: item.imageUrl || '',
     });
@@ -77,28 +90,50 @@ export function MenuManager({ kitchen }) {
     }
 
     setSaving(true);
+    const baseFields = {
+      name: form.name.trim(),
+      price: Number(numericPrice.toFixed(2)),
+      category: form.category.trim() || FOOD_CATEGORIES[0].id,
+      description: form.description.trim(),
+      imageUrl: form.imageUrl.trim(),
+    };
+    const fieldsWithDietary = {
+      ...baseFields,
+      dietary: form.dietary || 'veg',
+    };
+
     try {
       if (editingId) {
-        await updateDoc(doc(db, 'menuItems', editingId), {
-          name: form.name.trim(),
-          price: Number(numericPrice.toFixed(2)),
-          category: form.category.trim() || 'Mains',
-          description: form.description.trim(),
-          imageUrl: form.imageUrl.trim(),
-        });
+        try {
+          await updateDoc(doc(db, 'menuItems', editingId), fieldsWithDietary);
+        } catch (innerErr) {
+          if (innerErr?.code === 'permission-denied') {
+            await updateDoc(doc(db, 'menuItems', editingId), baseFields);
+          } else {
+            throw innerErr;
+          }
+        }
         toast.success('Dish updated.');
       } else {
-        await addDoc(collection(db, 'menuItems'), {
+        const baseCreateDoc = {
           kitchenId: kitchen.id,
           kitchenName: kitchen.name,
-          name: form.name.trim(),
-          price: Number(numericPrice.toFixed(2)),
-          category: form.category.trim() || 'Mains',
-          description: form.description.trim(),
-          imageUrl: form.imageUrl.trim(),
+          ...baseFields,
           isAvailable: true,
           createdAt: serverTimestamp(),
-        });
+        };
+        try {
+          await addDoc(collection(db, 'menuItems'), {
+            ...baseCreateDoc,
+            dietary: form.dietary || 'veg',
+          });
+        } catch (innerErr) {
+          if (innerErr?.code === 'permission-denied') {
+            await addDoc(collection(db, 'menuItems'), baseCreateDoc);
+          } else {
+            throw innerErr;
+          }
+        }
         toast.success('Dish published to menu.');
       }
       setModalOpen(false);
@@ -263,28 +298,52 @@ export function MenuManager({ kitchen }) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#A1A1AB]">Price ($)</label>
+                  <label className="mb-1 block text-xs font-medium text-[#A1A1AB]">Price (Rs.)</label>
                   <input
                     type="number"
                     step="0.01"
-                    min="0.50"
+                    min="1"
                     required
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
-                    placeholder="18.50"
+                    placeholder="250"
                     className="tabular-nums h-10 w-full rounded-xl border border-white/[0.08] bg-[#0A0A0E] px-3 font-mono text-xs text-[#F4F4F6] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20 transition-all"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#A1A1AB]">Category</label>
-                  <input
-                    type="text"
+                  <select
                     required
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    placeholder="Mains"
                     className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0A0A0E] px-3 text-xs text-[#F4F4F6] focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20 transition-all"
-                  />
+                  >
+                    {FOOD_CATEGORIES.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.icon} {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#A1A1AB]">Dietary Type</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {DIETARY_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setForm({ ...form, dietary: opt.value })}
+                      className={`h-9 rounded-xl border text-xs font-medium transition-all ${
+                        form.dietary === opt.value
+                          ? 'border-[#F97316] bg-[#F97316]/15 text-[#F97316]'
+                          : 'border-white/[0.08] bg-[#0A0A0E] text-[#8E8E98] hover:text-[#F4F4F6]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 

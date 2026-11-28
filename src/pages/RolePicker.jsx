@@ -45,7 +45,7 @@ export function RolePicker({ onSelectRole }) {
     setSelecting(roleId);
     try {
       if (user?.uid) {
-        localStorage.setItem(`embereats_chosen_role_${user.uid}`, roleId);
+        sessionStorage.setItem(`embereats_chosen_role_${user.uid}`, roleId);
       }
       await updateUserProfile({
         activeRole: roleId,
@@ -62,10 +62,10 @@ export function RolePicker({ onSelectRole }) {
   }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#0A0A0C] px-4 py-16 text-[#EDEDED] antialiased">
-      <div className="w-full max-w-3xl">
-        {/* Navigation Bar */}
-        <div className="mb-8 flex items-center justify-between border-b border-white/[0.06] pb-4">
+    <div className="fixed inset-0 z-50 flex min-h-screen w-full items-center justify-center bg-[#0A0A0C]/95 px-4 py-10 text-[#EDEDED] antialiased backdrop-blur-sm">
+      <div className="w-full max-w-3xl rounded-2xl border border-white/[0.1] bg-[#121215] p-6 shadow-2xl">
+        {/* Popup Header Bar */}
+        <div className="mb-6 flex items-center justify-between border-b border-white/[0.06] pb-4">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#141417] border border-white/[0.08] text-[#FF541E]">
               <Flame className="h-4 w-4 fill-current" strokeWidth={1.5} />
@@ -78,7 +78,7 @@ export function RolePicker({ onSelectRole }) {
           <button
             type="button"
             onClick={logout}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121215] px-2.5 py-1 text-xs text-[#A1A1A6] transition-colors hover:border-white/[0.14] hover:text-[#EDEDED]"
+            className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0A0A0C] px-2.5 py-1 text-xs text-[#A1A1A6] transition-colors hover:border-white/[0.14] hover:text-[#EDEDED]"
           >
             <LogOut className="h-3.5 w-3.5 text-[#787880]" strokeWidth={1.5} />
             <span>Sign Out</span>
@@ -88,10 +88,10 @@ export function RolePicker({ onSelectRole }) {
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-xl font-semibold tracking-tight text-[#EDEDED] sm:text-2xl">
-            Select workspace
+            Choose your role
           </h1>
           <p className="mt-1 text-xs text-[#A1A1A6]">
-            Choose a profile to open your dedicated workspace.
+            Select how you want to use EmberEats to create your profile.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export function RolePicker({ onSelectRole }) {
               <div
                 key={role.id}
                 onClick={() => handleSelect(role.id)}
-                className="group flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#121215] p-5 transition-all hover:border-white/[0.16] hover:bg-[#16161A] cursor-pointer"
+                className="group flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0A0A0C] p-5 transition-all hover:border-white/[0.16] hover:bg-[#16161A] cursor-pointer"
               >
                 <div>
                   {/* Top Bar: Icon and Status */}

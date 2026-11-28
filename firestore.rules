@@ -45,6 +45,7 @@ service cloud.firestore {
     //   - description: string (optional, <= 1000 chars)
     //   - price: number (required, > 0 && <= 100000)
     //   - category: string (required, 1..60 chars)
+    //   - dietary: string (optional, 'veg' | 'non-veg' | 'vegan')
     //   - imageUrl: string (optional, <= 2048 chars, valid http(s) URL or '')
     //   - isAvailable: bool (required)
     //   - createdAt: timestamp (required, immutable)
@@ -213,7 +214,7 @@ service cloud.firestore {
     function isValidMenuItem(data) {
       return hasOnlyAllowedFields([
           'kitchenId', 'kitchenName', 'name', 'description',
-          'price', 'category', 'imageUrl', 'isAvailable', 'createdAt'
+          'price', 'category', 'dietary', 'imageUrl', 'isAvailable', 'createdAt'
         ]) &&
         hasRequiredFields([
           'kitchenId', 'kitchenName', 'name', 'price',
@@ -225,6 +226,7 @@ service cloud.firestore {
         isValidOptionalString('description', 0, 1000) &&
         data.price is number && data.price > 0 && data.price <= 100000 &&
         validStringLength('category', 1, 60) &&
+        (!('dietary' in data) || (data.dietary is string && data.dietary in ['veg', 'non-veg', 'vegan'])) &&
         isValidOptionalUrl('imageUrl') &&
         data.isAvailable is bool &&
         data.createdAt is timestamp;

@@ -14,20 +14,13 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
-const ROLE_BADGES = {
-  customer: { label: 'Customer', color: 'text-[#A1A1AB] border-white/[0.08] bg-[#121217]' },
-  kitchen: { label: 'Kitchen Partner', color: 'text-amber-400 border-amber-500/25 bg-amber-500/10' },
-  rider: { label: 'Delivery Courier', color: 'text-sky-400 border-sky-500/25 bg-sky-500/10' },
-};
-
-export function Navbar({ onSwitchWorkspace }) {
+export function Navbar() {
   const { user, profile, logout } = useAuth();
   const { itemCount, setIsDrawerOpen } = useCart();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const activeRole = profile?.activeRole || 'customer';
-  const roleBadge = ROLE_BADGES[activeRole] || ROLE_BADGES.customer;
 
   const navLinks = [
     // Customer Links
@@ -92,25 +85,6 @@ export function Navbar({ onSwitchWorkspace }) {
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Role Badge or Switch Role */}
-          {onSwitchWorkspace ? (
-            <button
-              type="button"
-              onClick={onSwitchWorkspace}
-              className="flex items-center gap-1.5 h-8 rounded-lg border border-white/[0.08] bg-[#121217] px-2.5 text-xs text-[#9B9BA5] hover:text-[#F4F4F6] hover:border-[#FF541E] transition-colors"
-              title="Switch Workspace Profile"
-            >
-              <span>🔄</span>
-              <span className="hidden sm:inline font-medium">Switch Role</span>
-            </button>
-          ) : (
-            <div
-              className={`hidden items-center rounded-lg border px-2.5 py-1 text-[11px] font-medium sm:inline-flex ${roleBadge.color}`}
-            >
-              <span>{roleBadge.label}</span>
-            </div>
-          )}
-
           {/* Cart Trigger (Customer mode only) */}
           {activeRole === 'customer' && (
             <button
@@ -179,10 +153,6 @@ export function Navbar({ onSwitchWorkspace }) {
       {mobileOpen && (
         <div className="border-t border-white/[0.08] bg-[#0A0A0E] px-4 py-3 md:hidden">
           <div className="space-y-1">
-            <div className="mb-2 px-3 py-1 text-[11px] font-medium text-[#7E7E8A] flex items-center justify-between">
-              <span>Current Account</span>
-              <span className={`px-2 py-0.5 rounded ${roleBadge.color}`}>{roleBadge.label}</span>
-            </div>
             {navLinks.map((item) => {
               const Icon = item.icon;
               return (

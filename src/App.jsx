@@ -42,8 +42,8 @@ function AppContent() {
     );
   }
 
-  // Retrieve previously chosen role for this authenticated user
-  const savedRole = localStorage.getItem(`embereats_chosen_role_${user.uid}`);
+  // Retrieve previously chosen role for this authenticated user (scoped per tab)
+  const savedRole = sessionStorage.getItem(`embereats_chosen_role_${user.uid}`);
   const inferredRole =
     savedRole ||
     (profile?.isKitchen
@@ -54,29 +54,25 @@ function AppContent() {
       ? 'customer'
       : null);
 
-  // If a role was inferred from existing profile data, persist it so it never asks again
+  // If a role was inferred from existing profile data, persist it in this tab
   if (user.uid && inferredRole && !savedRole) {
-    localStorage.setItem(`embereats_chosen_role_${user.uid}`, inferredRole);
+    sessionStorage.setItem(`embereats_chosen_role_${user.uid}`, inferredRole);
   }
 
   // Active workspace (null only for first-time onboarding or explicit switch)
   const activeRole = isSwitchingWorkspace ? null : inferredRole;
 
   const handleSelectRole = (role) => {
-    localStorage.setItem(`embereats_chosen_role_${user.uid}`, role);
+    sessionStorage.setItem(`embereats_chosen_role_${user.uid}`, role);
     setIsSwitchingWorkspace(false);
   };
 
-  const handleSwitchWorkspace = () => {
-    setIsSwitchingWorkspace(true);
-  };
-
   const handleCancelSetupAndSwitch = () => {
-    localStorage.removeItem(`embereats_chosen_role_${user.uid}`);
+    sessionStorage.removeItem(`embereats_chosen_role_${user.uid}`);
     setIsSwitchingWorkspace(true);
   };
 
-  // 2. First-time login OR explicit switch -> Show Unslopped Role Picker
+  // 2. First-time profile creation -> Show 3-Role Selection Popup
   if (!activeRole) {
     return <RolePicker onSelectRole={handleSelectRole} />;
   }
@@ -98,7 +94,7 @@ function AppContent() {
 
     return (
       <div className="min-h-screen bg-[#08080A] text-[#F4F4F6]">
-        <CustomerPortal onSwitchWorkspace={handleSwitchWorkspace} />
+        <CustomerPortal />
         <CartDrawer />
       </div>
     );
@@ -109,7 +105,6 @@ function AppContent() {
     if (!profile?.isKitchen) {
       return (
         <div className="min-h-screen bg-[#0A0A0C] text-[#EDEDED]">
-          <Navbar onSwitchWorkspace={handleSwitchWorkspace} />
           <main>
             <KitchenSetup
               onSaved={() => handleSelectRole('kitchen')}
@@ -122,7 +117,7 @@ function AppContent() {
 
     return (
       <div className="min-h-screen bg-[#08080A] text-[#F4F4F6]">
-        <Navbar onSwitchWorkspace={handleSwitchWorkspace} />
+        <Navbar />
         <main className="pb-16">
           <Routes>
             <Route path="/kitchen" element={<KitchenDashboard />} />
@@ -139,7 +134,6 @@ function AppContent() {
     if (!profile?.phone || !profile?.vehicleType) {
       return (
         <div className="min-h-screen bg-[#0A0A0C] text-[#EDEDED]">
-          <Navbar onSwitchWorkspace={handleSwitchWorkspace} />
           <main>
             <RiderSetup
               onSaved={() => handleSelectRole('rider')}
@@ -152,7 +146,7 @@ function AppContent() {
 
     return (
       <div className="min-h-screen bg-[#08080A] text-[#F4F4F6]">
-        <Navbar onSwitchWorkspace={handleSwitchWorkspace} />
+        <Navbar />
         <main className="pb-16">
           <Routes>
             <Route path="/rider" element={<RiderDashboard />} />

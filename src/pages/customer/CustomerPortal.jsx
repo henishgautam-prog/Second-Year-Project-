@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   MapPin,
   ChevronDown,
@@ -14,7 +15,6 @@ import {
   Navigation,
   Utensils,
   X,
-  Sparkles,
 } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { updatePassword } from 'firebase/auth';
@@ -33,119 +33,22 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { OrderStepper } from '../../components/OrderStepper';
 import { SafeImage } from '../../components/SafeImage';
 
-const SAMPLE_DISHES = [
-  {
-    id: 'sample-1',
-    name: 'Avocado Toast',
-    kitchenName: 'Sasto Restro',
-    category: 'Mains',
-    dietary: 'vegan',
-    price: 230,
-    prepTime: '31 min',
-    isAvailable: true,
-    rating: 'New ★ (0+)',
-    imageUrl: 'https://images.unsplash.com/photo-1588137378633-dea1336ce1e2?auto=format&fit=crop&w=600&q=80',
-    description: 'Crispy sourdough topped with mashed avocado, chili flakes, and extra virgin olive oil.',
-  },
-  {
-    id: 'sample-2',
-    name: 'Bacon, Egg and cheese Biscuit',
-    kitchenName: 'op',
-    category: 'Burger',
-    dietary: 'non-veg',
-    price: 240,
-    prepTime: '31 min',
-    isAvailable: true,
-    rating: 'New ★ (0+)',
-    imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80',
-    description: 'Flaky buttermilk biscuit layered with smoked bacon, folded egg, and melted cheddar.',
-  },
-  {
-    id: 'sample-3',
-    name: 'Burger',
-    kitchenName: 'cloud kitchen',
-    category: 'Burger',
-    dietary: 'non-veg',
-    price: 250,
-    prepTime: '31 min',
-    isAvailable: false,
-    rating: 'New ★ (0+)',
-    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
-    description: 'Grilled beef patty with crisp lettuce, ripe tomatoes, and secret house sauce.',
-  },
-  {
-    id: 'sample-4',
-    name: 'Cheesecake',
-    kitchenName: 'cloud kitchen',
-    category: 'Dessert',
-    dietary: 'veg',
-    price: 180,
-    prepTime: '31 min',
-    isAvailable: false,
-    rating: 'New ★ (0+)',
-    imageUrl: 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=600&q=80',
-    description: 'Velvety New York style cheesecake with strawberry glaze and graham cracker crust.',
-  },
-  {
-    id: 'sample-5',
-    name: 'Steamed Chicken Momo',
-    kitchenName: 'Himalayan Kitchen',
-    category: 'Momo',
-    dietary: 'non-veg',
-    price: 200,
-    prepTime: '25 min',
-    isAvailable: true,
-    rating: '★ 4.9 (120+)',
-    imageUrl: 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?auto=format&fit=crop&w=600&q=80',
-    description: 'Juicy spiced minced chicken dumplings with spicy sesame tomato chutney.',
-  },
-  {
-    id: 'sample-6',
-    name: 'Hyderabadi Dum Biryani',
-    kitchenName: 'Royal Spice',
-    category: 'Biryani',
-    dietary: 'non-veg',
-    price: 350,
-    prepTime: '40 min',
-    isAvailable: true,
-    rating: '★ 4.8 (85+)',
-    imageUrl: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
-    description: 'Fragrant basmati rice slow-cooked with saffron, spices, and tender chicken.',
-  },
-  {
-    id: 'sample-7',
-    name: 'Hakka Fried Noodles',
-    kitchenName: 'Wok Master',
-    category: 'Noodles',
-    dietary: 'veg',
-    price: 190,
-    prepTime: '20 min',
-    isAvailable: true,
-    rating: '★ 4.7 (40+)',
-    imageUrl: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?auto=format&fit=crop&w=600&q=80',
-    description: 'Wok-tossed noodles with shredded cabbage, bell peppers, scallions, and soy glaze.',
-  },
-  {
-    id: 'sample-8',
-    name: 'Fresh Mango Smoothie',
-    kitchenName: 'Juice Corner',
-    category: 'Drinks',
-    dietary: 'vegan',
-    price: 150,
-    prepTime: '10 min',
-    isAvailable: true,
-    rating: '★ 4.9 (60+)',
-    imageUrl: 'https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=600&q=80',
-    description: 'Sun-ripened Alphonso mango blended with crushed ice and mint leaves.',
-  },
-];
-
-export function CustomerPortal({ onSwitchWorkspace }) {
+export function CustomerPortal() {
   const { user, profile, updateUserProfile, logout } = useAuth();
   const { addItem, itemCount, setIsDrawerOpen } = useCart();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Navigation tab: 'menu' | 'orders' | 'history' | 'profile'
-  const [activeTab, setActiveTab] = useState('menu');
+  const [selectedTab, setSelectedTab] = useState('menu');
+  const activeTab = location.pathname === '/orders' ? 'orders' : selectedTab;
+
+  function setActiveTab(tab) {
+    setSelectedTab(tab);
+    if (location.pathname === '/orders' && tab !== 'orders') {
+      navigate('/', { replace: true });
+    }
+  }
 
   // Top Bar Location Modal
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -159,8 +62,9 @@ export function CustomerPortal({ onSwitchWorkspace }) {
   const [selectedFoodCategory, setSelectedFoodCategory] = useState(null);
   const [favorites, setFavorites] = useState({});
 
-  // Firestore Data
+  // Firestore Data (real-time synced)
   const [kitchenDishes, setKitchenDishes] = useState([]);
+  const [kitchensMap, setKitchensMap] = useState({});
   const [orders, setOrders] = useState([]);
 
   // Profile Password Form
@@ -173,25 +77,38 @@ export function CustomerPortal({ onSwitchWorkspace }) {
   const [statusFilter, setStatusFilter] = useState('All Status'); // 'All Status' | 'Delivered' | 'Canceled/Rejected'
 
   useEffect(() => {
-    // Listen to real menuItems from kitchens
-    const unsubMenu = onSnapshot(collection(db, 'menuItems'), (snap) => {
-      const list = snap.docs.map((d) => ({
-        id: d.id,
-        name: d.data().name,
-        kitchenName: d.data().kitchenName || 'Kitchen',
-        category: d.data().category || 'Mains',
-        price: Number(d.data().price) || 0,
-        prepTime: '25 min',
-        isAvailable: d.data().isAvailable !== false,
-        imageUrl: d.data().imageUrl || '',
-        description: d.data().description || '',
-        dietary: 'veg',
-        rating: 'New ★ (0+)',
-      }));
-      setKitchenDishes(list);
+    // Listen to real kitchens from Firestore
+    const unsubKitchens = onSnapshot(collection(db, 'kitchens'), (snap) => {
+      const map = {};
+      snap.docs.forEach((d) => {
+        map[d.id] = { id: d.id, ...d.data() };
+      });
+      setKitchensMap(map);
     });
 
-    // Listen to customer orders
+    // Listen to real menuItems from kitchens in Firestore
+    const unsubMenu = onSnapshot(collection(db, 'menuItems'), (snap) => {
+      const list = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          kitchenId: data.kitchenId || '',
+          name: data.name || '',
+          kitchenName: data.kitchenName || 'Kitchen',
+          category: data.category || '',
+          price: Number(data.price) || 0,
+          prepTime: '25 min',
+          isAvailable: data.isAvailable !== false,
+          imageUrl: data.imageUrl || '',
+          description: data.description || '',
+          dietary: data.dietary || 'veg',
+          createdAt: data.createdAt || null,
+        };
+      });
+      setKitchenDishes(sortByCreatedAtDesc(list));
+    });
+
+    // Listen to customer orders in real time
     let unsubOrders = () => {};
     if (user?.uid) {
       const q = query(collection(db, 'orders'), where('customerId', '==', user.uid));
@@ -202,18 +119,26 @@ export function CustomerPortal({ onSwitchWorkspace }) {
     }
 
     return () => {
+      unsubKitchens();
       unsubMenu();
       unsubOrders();
     };
   }, [user?.uid]);
 
-  // Combined dishes (Firestore items + fallback sample items matching screenshots)
+  // Enrich real Firestore dishes with live kitchen metadata
   const allDishes = useMemo(() => {
-    if (kitchenDishes.length > 0) {
-      return [...kitchenDishes, ...SAMPLE_DISHES];
-    }
-    return SAMPLE_DISHES;
-  }, [kitchenDishes]);
+    return kitchenDishes.map((dish) => {
+      const kitchenDoc = kitchensMap[dish.kitchenId];
+      const kitchenOpen = kitchenDoc ? kitchenDoc.isOpen !== false : true;
+      return {
+        ...dish,
+        kitchenName: kitchenDoc?.name || dish.kitchenName,
+        kitchenAddress: kitchenDoc?.address || '',
+        isAvailable: dish.isAvailable && kitchenOpen,
+        rating: kitchenDoc?.rating ? `★ ${Number(kitchenDoc.rating).toFixed(1)}` : 'New ★',
+      };
+    });
+  }, [kitchenDishes, kitchensMap]);
 
   // Filtered dishes for Menu tab
   const filteredDishes = useMemo(() => {
@@ -228,8 +153,7 @@ export function CustomerPortal({ onSwitchWorkspace }) {
       const matchesDietary =
         dietaryFilter === 'All' ||
         (dietaryFilter === 'Veg' && dish.dietary === 'veg') ||
-        (dietaryFilter === 'Non-veg' && dish.dietary === 'non-veg') ||
-        (dietaryFilter === 'Vegan' && dish.dietary === 'vegan');
+        (dietaryFilter === 'Non-veg' && dish.dietary === 'non-veg');
 
       const matchesCategory =
         !selectedFoodCategory ||
@@ -365,20 +289,8 @@ export function CustomerPortal({ onSwitchWorkspace }) {
             </div>
           </button>
 
-          {/* Right Action Icons: Notification Bell, Switch Profile & Logout */}
+          {/* Right Action Icons: Notification Bell & Logout */}
           <div className="flex items-center gap-2">
-            {onSwitchWorkspace && (
-              <button
-                type="button"
-                onClick={onSwitchWorkspace}
-                className="flex items-center gap-1.5 h-8 rounded-full border border-white/[0.08] bg-[#121216] px-2.5 text-xs text-[#9B9BA5] hover:text-[#F4F4F6] hover:border-[#FF541E] transition-colors"
-                title="Switch Profile Workspace"
-              >
-                <span>🔄</span>
-                <span className="hidden sm:inline">Role</span>
-              </button>
-            )}
-
             <button
               type="button"
               className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-[#121216] text-[#A1A1AA] hover:text-[#F4F4F6] transition-colors"
@@ -487,9 +399,6 @@ export function CustomerPortal({ onSwitchWorkspace }) {
                     {item.type === 'non-veg' && (
                       <span className="h-4 w-4 rounded-full bg-[#EF4444]" />
                     )}
-                    {item.type === 'vegan' && (
-                      <Sparkles className="h-5 w-5 text-[#22C55E]" />
-                    )}
                   </div>
                   <span
                     className={`text-xs font-medium ${
@@ -547,117 +456,134 @@ export function CustomerPortal({ onSwitchWorkspace }) {
             </div>
 
             {/* Food Dishes Grid */}
-            <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredDishes.map((dish) => {
-                const isLiked = Boolean(favorites[dish.id]);
+            {filteredDishes.length === 0 ? (
+              <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-white/[0.08] bg-[#16161A] px-6 py-14 text-center">
+                <Utensils className="h-8 w-8 text-[#7E7E8A]" strokeWidth={1.5} />
+                <h3 className="mt-3 text-sm font-semibold text-[#F4F4F6]">
+                  {allDishes.length === 0 ? 'No dishes published yet' : 'No matching dishes'}
+                </h3>
+                <p className="mt-1 text-xs text-[#9B9BA5]">
+                  {allDishes.length === 0
+                    ? 'Dishes added by kitchens will appear here in real time.'
+                    : 'Try clearing your search or category filter.'}
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredDishes.map((dish) => {
+                  const isLiked = Boolean(favorites[dish.id]);
 
-                return (
-                  <div
-                    key={dish.id}
-                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#16161A] p-3 shadow-lg transition-all duration-200 hover:border-white/[0.18] hover:bg-[#1C1C22]"
-                  >
-                    {/* Image Area with Badges */}
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#08080A]">
-                      <SafeImage
-                        src={dish.imageUrl}
-                        alt={dish.name}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-
-                      {/* Top-Left Veg/Non-Veg Dot */}
-                      <div className="absolute left-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 backdrop-blur-md border border-white/[0.08]">
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full ${
-                            dish.dietary === 'veg' || dish.dietary === 'vegan'
-                              ? 'bg-[#22C55E]'
-                              : 'bg-[#EF4444]'
-                          }`}
+                  return (
+                    <div
+                      key={dish.id}
+                      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#16161A] p-3 shadow-lg transition-all duration-200 hover:border-white/[0.18] hover:bg-[#1C1C22]"
+                    >
+                      {/* Image Area with Badges */}
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#08080A]">
+                        <SafeImage
+                          src={dish.imageUrl}
+                          alt={dish.name}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
+
+                        {/* Top-Left Veg/Non-Veg Dot */}
+                        <div className="absolute left-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 backdrop-blur-md border border-white/[0.08]">
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full ${
+                              dish.dietary === 'veg' || dish.dietary === 'vegan'
+                                ? 'bg-[#22C55E]'
+                                : 'bg-[#EF4444]'
+                            }`}
+                          />
+                        </div>
+
+                        {/* Top-Right Heart Button */}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavorite(dish.id);
+                          }}
+                          className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white transition-colors hover:text-[#FF541E]"
+                          aria-label="Favorite"
+                        >
+                          <Heart
+                            className={`h-3.5 w-3.5 ${
+                              isLiked ? 'fill-[#FF541E] text-[#FF541E]' : ''
+                            }`}
+                            strokeWidth={2}
+                          />
+                        </button>
+
+                        {/* Bottom-Left Prep Time */}
+                        <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md">
+                          <Clock className="h-3 w-3 text-[#FF541E]" />
+                          <span>{dish.prepTime}</span>
+                        </div>
+
+                        {/* Out of Stock Overlay Stamp */}
+                        {!dish.isAvailable && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
+                            <span className="rotate-[-8deg] rounded-lg border-2 border-white px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-white shadow-xl">
+                              OUT OF STOCK
+                            </span>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Top-Right Heart Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFavorite(dish.id);
-                        }}
-                        className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white transition-colors hover:text-[#FF541E]"
-                        aria-label="Favorite"
-                      >
-                        <Heart
-                          className={`h-3.5 w-3.5 ${
-                            isLiked ? 'fill-[#FF541E] text-[#FF541E]' : ''
-                          }`}
-                          strokeWidth={2}
-                        />
-                      </button>
+                      {/* Dish Info */}
+                      <div className="mt-3 px-1">
+                        <h3 className="truncate text-sm font-bold text-[#F4F4F6] group-hover:text-[#FF541E] transition-colors">
+                          {dish.name}
+                        </h3>
 
-                      {/* Bottom-Left Prep Time */}
-                      <div className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-md">
-                        <Clock className="h-3 w-3 text-[#FF541E]" />
-                        <span>{dish.prepTime}</span>
-                      </div>
+                        <div className="mt-1 flex items-center gap-1 text-xs text-[#9B9BA5]">
+                          <Store className="h-3 w-3 text-[#FF541E]" />
+                          <span className="truncate">{dish.kitchenName}</span>
+                        </div>
 
-                      {/* Out of Stock Overlay Stamp (Matches Screenshot 2) */}
-                      {!dish.isAvailable && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
-                          <span className="rotate-[-8deg] rounded-lg border-2 border-white px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-white shadow-xl">
-                            OUT OF STOCK
+                        <div className="mt-1.5 flex items-center justify-between text-xs font-semibold text-[#F4F4F6]">
+                          <span>{dish.rating}</span>
+                          <span className="font-mono font-bold text-white">
+                            {formatCurrency(dish.price)}
                           </span>
                         </div>
-                      )}
-                    </div>
-
-                    {/* Dish Info */}
-                    <div className="mt-3 px-1">
-                      <h3 className="truncate text-sm font-bold text-[#F4F4F6] group-hover:text-[#FF541E] transition-colors">
-                        {dish.name}
-                      </h3>
-
-                      <div className="mt-1 flex items-center gap-1 text-xs text-[#9B9BA5]">
-                        <Store className="h-3 w-3 text-[#FF541E]" />
-                        <span className="truncate">{dish.kitchenName}</span>
                       </div>
 
-                      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#F4F4F6]">
-                        <span>{dish.rating}</span>
+                      {/* Bottom Strip: Category Badge & Order Button */}
+                      <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5">
+                        <span className="rounded-md border border-white/[0.08] bg-[#101014] px-2 py-0.5 text-[10px] font-medium text-[#9B9BA5]">
+                          {dish.category || 'Dish'}
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={!dish.isAvailable || !dish.kitchenId}
+                          onClick={() =>
+                            addItem(
+                              {
+                                id: dish.id,
+                                name: dish.name,
+                                price: dish.price,
+                                imageUrl: dish.imageUrl,
+                              },
+                              {
+                                id: dish.kitchenId,
+                                name: dish.kitchenName,
+                                address: dish.kitchenAddress || '',
+                              }
+                            )
+                          }
+                          className="rounded-lg bg-[#08080A] border border-white/[0.12] px-3 py-1 text-xs font-bold text-[#F4F4F6] hover:bg-[#FF541E] hover:text-[#08080A] hover:border-[#FF541E] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Order
+                        </button>
                       </div>
                     </div>
-
-                    {/* Bottom Strip: Free delivery note & Bold Price Pill */}
-                    <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5">
-                      <span className="text-[10px] font-semibold text-[#FF541E] tracking-tight">
-                        Rs 0 Delivery fee upto RS 500
-                      </span>
-
-                      <button
-                        type="button"
-                        disabled={!dish.isAvailable}
-                        onClick={() =>
-                          addItem(
-                            {
-                              id: dish.id,
-                              name: dish.name,
-                              price: dish.price,
-                              imageUrl: dish.imageUrl,
-                            },
-                            {
-                              id: 'kitchen-' + dish.kitchenName,
-                              name: dish.kitchenName,
-                              address: displayAddress,
-                            }
-                          )
-                        }
-                        className="rounded-lg bg-[#08080A] border border-white/[0.12] px-2.5 py-1 text-xs font-bold font-mono text-[#F4F4F6] hover:bg-[#FF541E] hover:text-[#08080A] hover:border-[#FF541E] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        {formatCurrency(dish.price)}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </main>
       )}

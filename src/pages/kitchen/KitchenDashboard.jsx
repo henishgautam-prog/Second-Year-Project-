@@ -30,15 +30,22 @@ export function KitchenDashboard() {
     });
 
     const ordersQ = query(collection(db, 'orders'), where('kitchenId', '==', user.uid));
-    const unsubOrders = onSnapshot(ordersQ, (snap) => {
-      const list = sortByCreatedAtDesc(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      const pendingCount = list.filter((o) => o.status === 'pending').length;
-      if (prevPendingCountRef.current !== null && pendingCount > prevPendingCountRef.current) {
-        toast.success('New incoming order ticket received.');
+    const unsubOrders = onSnapshot(
+      ordersQ,
+      (snap) => {
+        const list = sortByCreatedAtDesc(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        const pendingCount = list.filter((o) => o.status === 'pending').length;
+        if (prevPendingCountRef.current !== null && pendingCount > prevPendingCountRef.current) {
+          toast.success('New incoming order ticket received.');
+        }
+        prevPendingCountRef.current = pendingCount;
+        setOrders(list);
+      },
+      (err) => {
+        console.error('Kitchen orders listener error:', err);
+        toast.error('Unable to sync incoming kitchen orders.');
       }
-      prevPendingCountRef.current = pendingCount;
-      setOrders(list);
-    });
+    );
 
     return () => {
       unsubKitchen();
