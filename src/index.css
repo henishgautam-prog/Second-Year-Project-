@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-bg-canvas: #08080A;
+  --color-bg-elevated: #111115;
+  --color-surface: #17171C;
+  --color-surface-hover: #1F1F26;
+  --color-border-hairline: rgba(255, 255, 255, 0.08);
+  --color-border-subtle: #24242B;
+  --color-ember: #F97316;
+  --color-ember-hover: #EA580C;
+  --color-text-primary: #F4F4F6;
+  --color-text-secondary: #9B9BA5;
+  --color-text-tertiary: #656570;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #08080A;
+    color: #F4F4F6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100%;
+    background-color: #08080A;
+    color: #F4F4F6;
+  }
+
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.apple-glass {
+  background: rgba(14, 14, 18, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.apple-input {
+  background: #111116;
+  border: 1px solid #24242C;
+  color: #F4F4F6;
+  transition: all 0.15s ease-out;
+}
+
+.apple-input:focus {
+  outline: none;
+  border-color: #F97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.14);
+}
+
+.apple-card {
+  background: #131318;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.4);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
